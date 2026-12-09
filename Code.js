@@ -7,7 +7,7 @@ const DRIVE_FOLDER_ID = '1qdpXf5OjGukGPyv8J1Hd_eoOcW3oRBo-'; // for logo/photo/a
 const AUTH_SS_ID = '1WrR401aCWUMcF9NqOqWVGuKB_S9V9QCFs_2Fd41O4Zg';
 const WA_BOT_SS_ID = '1BJ6NAvPy1_RORQR61ndKX8ciy9b8BTerX2q115x4sao';
 
-const CLAP_SYSTEM_ID = 'CLAP';
+const CLAP_SYSTEM_ID = 'Checklist'; // must match SYSTEM_ID registered in the centralised system
 const PRIORITY_WEIGHT = { H: 1.0, M: 0.5, L: 0.25 }; // impact on score if missed — High hurts most, Low least
 const CLAP_CLIENT_ID = 'VIVEK'; // single-tenant now — was dynamic per-client before
 
@@ -27,7 +27,7 @@ function _authReadAll(name) {
   return out;
 }
 
-/*** Build the doer list for CLAP from AUTH_USERS + AUTH_USER_ACCESS + AUTH_ROLES ***/
+/*** Build the doer list for Checklist from AUTH_USERS + AUTH_USER_ACCESS + AUTH_ROLES ***/
 function _readDoersFromAuth() {
   const users = _authReadAll('AUTH_USERS');
   const access = _authReadAll('AUTH_USER_ACCESS').filter(a =>
@@ -619,7 +619,7 @@ const OPS = {
     return { ok: false, error: 'Invalid token' };
   },
 
-  // From a list of AUTH_USERS rows, keep only ACTIVE users with ACTIVE CLAP access
+  // From a list of AUTH_USERS rows, keep only ACTIVE users with ACTIVE Checklist access
   _clapCandidates: function (users) {
     if (!users.length) return { error: { ok: false, error: 'Invalid credentials' } };
     const active = users.filter(x => String(x.STATUS || '').toUpperCase() === 'ACTIVE');
@@ -627,7 +627,7 @@ const OPS = {
     const acc = _authReadAll('AUTH_USER_ACCESS').filter(a =>
       a.SYSTEM_ID === CLAP_SYSTEM_ID && String(a.STATUS).toUpperCase() === 'ACTIVE');
     const list = active.filter(x => acc.some(a => String(a.USER_ID) === String(x.USER_ID)));
-    if (!list.length) return { error: { ok: false, error: 'You do not have access to CLAP. Contact admin.' } };
+    if (!list.length) return { error: { ok: false, error: 'You do not have access to Checklist. Contact admin.' } };
     return { list: list };
   },
 
@@ -642,7 +642,7 @@ const OPS = {
       String(a.USER_ID) === String(user.USER_ID) &&
       a.SYSTEM_ID === CLAP_SYSTEM_ID &&
       String(a.STATUS).toUpperCase() === 'ACTIVE');
-    if (!access) return { ok: false, error: 'You do not have access to CLAP. Contact admin.' };
+    if (!access) return { ok: false, error: 'You do not have access to Checklist. Contact admin.' };
     const roles = _authReadAll('AUTH_ROLES');
     const roleRow = roles.find(r => r.ROLE_ID === access.ROLE_ID);
     let roleCode = roleRow ? String(roleRow.ROLE_CODE || '').toLowerCase() : '';
@@ -656,7 +656,7 @@ const OPS = {
         name: String(user.FULL_NAME || ''), adminName: String(user.FULL_NAME || ''),
         dept: String(user.DEPARTMENT || ''), designation: String(user.DESIGNATION || ''),
         email: String(user.EMAIL || ''), phone: String(user.MOBILE || ''),
-        companyName: 'Vivek Industries'
+        companyName: 'Vivaan Impex'
       },
       sessionToken: _mkSession(roleCode, CLAP_CLIENT_ID, user.USER_ID)
     };
@@ -679,13 +679,13 @@ const OPS = {
       String(a.USER_ID) === String(user.USER_ID) &&
       a.SYSTEM_ID === CLAP_SYSTEM_ID &&
       String(a.STATUS).toUpperCase() === 'ACTIVE');
-    if (!access) return { ok: false, error: 'You do not have access to CLAP. Contact admin.' };
+    if (!access) return { ok: false, error: 'You do not have access to Checklist. Contact admin.' };
 
     const roles = _authReadAll('AUTH_ROLES');
     const roleRow = roles.find(r => r.ROLE_ID === access.ROLE_ID);
     let roleCode = roleRow ? String(roleRow.ROLE_CODE || '').toLowerCase() : '';
     if (!roleCode) {
-      // AUTH_ROLES row missing — derive from ROLE_ID suffix (e.g. CLAP_ADMIN -> admin) instead of defaulting to staff
+      // AUTH_ROLES row missing — derive from ROLE_ID suffix (e.g. Checklist_ADMIN -> admin) instead of defaulting to staff
       const m = String(access.ROLE_ID || '').match(/_(ADMIN|PC|STAFF)$/i);
       roleCode = m ? m[1].toLowerCase() : 'staff';
     }
@@ -696,7 +696,7 @@ const OPS = {
         name: String(user.FULL_NAME || ''), adminName: String(user.FULL_NAME || ''),
         dept: String(user.DEPARTMENT || ''), designation: String(user.DESIGNATION || ''),
         email: String(user.EMAIL || ''), phone: String(user.MOBILE || ''),
-        companyName: 'Vivek Industries'
+        companyName: 'Vivaan Impex'
       },
       sessionToken: _mkSession(roleCode, CLAP_CLIENT_ID, user.USER_ID)
     };
@@ -743,9 +743,9 @@ const OPS = {
   },
 
   /*** CLOUD-FUNCTION EQUIVALENTS ***/
-  getClients: function () { throw new Error('Super Admin panel is disabled — CLAP is single-tenant (Vivek Industries).'); },
-  saveClient: function () { throw new Error('Super Admin panel is disabled — CLAP is single-tenant (Vivek Industries).'); },
-  deleteClient: function () { throw new Error('Super Admin panel is disabled — CLAP is single-tenant (Vivek Industries).'); },
+  getClients: function () { throw new Error('Super Admin panel is disabled — Checklist is single-tenant (Vivaan Impex).'); },
+  saveClient: function () { throw new Error('Super Admin panel is disabled — Checklist is single-tenant (Vivaan Impex).'); },
+  deleteClient: function () { throw new Error('Super Admin panel is disabled — Checklist is single-tenant (Vivaan Impex).'); },
   saveEmployee: function () {
     throw new Error('Employees are managed centrally in the Auth sheet. Use grantClapAccess() there.');
   },
@@ -833,7 +833,7 @@ const OPS = {
   deleteSuperAdmin: function () { throw new Error('Super Admin is disabled — manage users in the Auth sheet.'); },
   verify2FAOTP: function () { return { ok: true }; },
   sendPasswordResetEmail: function (p) {
-    MailApp.sendEmail(p.email, 'CLAP password reset', 'Contact your administrator to reset your password.');
+    MailApp.sendEmail(p.email, 'Checklist password reset', 'Contact your administrator to reset your password.');
     return { ok: true };
   },
 
@@ -1454,7 +1454,7 @@ function bootstrap() {
   if (!existing) {
     OPS.add({
       path: 'clients', data: {
-        companyName: 'Vivek Industries',
+        companyName: 'Vivaan Impex',
         adminName: 'Pankaj',
         adminEmail: 'Pankajkannavedia@dtableanalytics.com',
         adminPassword: 'Dtable123@',

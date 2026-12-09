@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>C.L.A.P — CheckList Accountability Process</title>
+  <title>Checklist — Vivaan Impex</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://www.gstatic.com" />
@@ -37,8 +37,8 @@
   <div id="loginScreen">
     <div class="login-wrap">
       <div class="login-logo">
-        <div class="brand">C.L.A.P</div>
-        <div class="sub">CheckList Accountability Process</div>
+        <div class="brand">Checklist</div>
+        <div class="sub">Task Accountability & Tracking</div>
       </div>
       <div class="login-card" id="loginCard">
         <h2>Welcome back</h2>
@@ -107,13 +107,12 @@
           <img id="sidebarLogo" style="display:none;width:100%;max-height:56px;object-fit:contain;border-radius:10px;"
             src="" alt="Logo" />
           <div class="sb-clap-mark" id="sbClapMark">
-            <span class="sb-clap-c">C</span><span class="sb-clap-l">L</span><span class="sb-clap-a">A</span><span
-              class="sb-clap-p">P</span>
+            <span class="sb-clap-c">Checklist</span>
           </div>
         </div>
         <div class="sb-brand-text">
-          <div class="sb-company" id="topbarCompany">Vivek Industries</div>
-          <div class="sb-tagline">CheckList Accountability Process</div>
+          <div class="sb-company" id="topbarCompany">Vivaan Impex</div>
+          <div class="sb-tagline">Task Accountability & Tracking</div>
         </div>
       </div>
 
@@ -210,7 +209,7 @@
             <div class="dash-info-btn" onclick="event.stopPropagation();showWidgetInfo('score')">?</div>
             <div class="wow-hero-inner">
               <div style="flex:1">
-                <div class="wow-label">TODAY'S CLAP SCORE</div>
+                <div class="wow-label">TODAY'S CHECKLIST SCORE</div>
                 <div class="wow-score" id="heroScore">—</div>
                 <div class="wow-desc" id="heroDesc">Loading your performance data...</div>
                 <div id="heroBadges" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"></div>
@@ -1344,7 +1343,7 @@
       <!-- TV DASHBOARD PAGE (55) -->
       <div id="tvDashboard">
         <div class="tv-header">
-          <div class="tv-brand">C.L.A.P</div>
+          <div class="tv-brand">Checklist</div>
           <div id="tvCompany" style="font-size:1.1rem;color:var(--text-2);font-weight:600"></div>
           <div style="display:flex;align-items:center;gap:16px">
             <div class="tv-time" id="tvTime">--:--</div>
@@ -1716,7 +1715,7 @@
   <!-- Print area -->
   <div id="printArea" style="display:none">
     <div class="print-header">
-      <h2>C.L.A.P — Task Report</h2>
+      <h2>Checklist — Task Report</h2>
       <p id="printSubtitle"></p>
     </div>
     <table id="printTable" style="width:100%;border-collapse:collapse;font-size:11px">
@@ -3026,7 +3025,7 @@
 
     // ── WIDGET INFO POPUPS ──────────────────────────────────────
     const WIDGET_INFO = {
-      score: { title: 'Today\'s CLAP Score', body: 'Your score goes from 0% (perfect — all tasks done) to -100% (everything missed).<br><br><b>Formula:</b> -((missed ÷ total) × 100)<br><br>Example: 10 tasks, 8 done → score is <b>-20%</b><br><br>Weekly Avg shows your average score over the past 7 days.' },
+      score: { title: 'Today\'s Checklist Score', body: 'Your score goes from 0% (perfect — all tasks done) to -100% (everything missed).<br><br><b>Formula:</b> -((missed ÷ total) × 100)<br><br>Example: 10 tasks, 8 done → score is <b>-20%</b><br><br>Weekly Avg shows your average score over the past 7 days.' },
       star: { title: 'Star Performer', body: 'The employee who has completed the highest percentage of their tasks today.<br><br>Updates live as tasks are marked done.' },
       nudge: { title: 'Needs Nudge', body: 'The employee with the lowest task completion rate today who still has pending tasks.<br><br>Use this to know who to follow up with immediately.' },
       pulse: { title: 'Team Pulse', body: 'A real-time snapshot of your team right now:<br><br><b>Completed all</b> — done with everything<br><b>In progress</b> — done some, more pending<br><b>Yet to start</b> — no tasks done yet today' },
@@ -5217,7 +5216,7 @@
     function switchReportTab(tab, el) { APP.reportTab = tab; document.querySelectorAll('#page-reports .inner-tab').forEach(t => t.classList.remove('active')); el.classList.add('active'); loadReports(); }
     function exportReportExcel() { 
       const rows = [
-        ['C.L.A.P Report — Task Summary'],
+        ['Checklist Report — Task Summary'],
         ['Generated on: ' + new Date().toLocaleDateString('en-IN')],
         [],
         ['Task Name', 'Assignee', 'Department', 'Frequency', 'Priority', 'Status', 'Scheduled Time', 'Actual Time']
@@ -5271,10 +5270,10 @@
       let html = `
         <div style="border-bottom: 2px solid #1a4a6e; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <h2 style="color: #1a4a6e; margin: 0; font-size: 20px;">C.L.A.P Report — Task Summary</h2>
+            <h2 style="color: #1a4a6e; margin: 0; font-size: 20px;">Checklist Report — Task Summary</h2>
             <p style="margin: 4px 0 0; color: #555; font-size: 12px;">Generated on: ${new Date().toLocaleDateString('en-IN')}</p>
           </div>
-          <div style="font-size: 12px; font-weight: bold; color: #1a4a6e;">Vivek Industries</div>
+          <div style="font-size: 12px; font-weight: bold; color: #1a4a6e;">Vivaan Impex</div>
         </div>
         <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: left;">
           <thead>
@@ -5353,7 +5352,7 @@
         const empList = APP.employees.length > 0 ? APP.employees : (await db.collection('clients/' + APP.clientId + '/employees').get()).docs.map(d => ({ id: d.id, ...d.data() }));
 
         const rows = [
-          ['C.L.A.P Monday Meeting Accountability Report'],
+          ['Checklist Monday Meeting Accountability Report'],
           ['Week Starting: ' + tw_ds],
           [],
           [
@@ -5451,7 +5450,7 @@
           <div style="border-bottom: 2px solid #1a4a6e; padding-bottom: 4px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <h2 style="color: #1a4a6e; margin: 0; font-size: 13px;">Monday Meeting — Weekly Accountability Report</h2>
-              <p style="margin: 2px 0 0; color: #555; font-size: 8px;">Week Starting: ${tw_ds} | Vivek Industries</p>
+              <p style="margin: 2px 0 0; color: #555; font-size: 8px;">Week Starting: ${tw_ds} | Vivaan Impex</p>
             </div>
             <div style="font-size: 7.5px; color: #666; border: 1px dashed #999; padding: 2px 5px; border-radius: 3px;">
               <b>Note:</b> 'This Wk Promise' left blank for pen entry/signature.
@@ -7153,7 +7152,7 @@
           return taskMins - nowMins > 0 && taskMins - nowMins <= 15;
         });
         dueSoon.forEach(function (t) {
-          new Notification('CLAP — Task Due Soon', { body: t.name + ' is due at ' + t.plannedTime, icon: '/favicon.ico' });
+          new Notification('Checklist — Task Due Soon', { body: t.name + ' is due at ' + t.plannedTime, icon: '/favicon.ico' });
         });
       }, 300000);// every 5 min
     }
