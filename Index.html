@@ -129,8 +129,8 @@
       <!-- Nav -->
       <nav id="sidebarNav" class="sb-nav"></nav>
 
-      <!-- Sign out -->
-      <button class="sb-signout" onclick="confirmLogout()">
+      <!-- Sign out (hidden when opened via Hub SSO) -->
+      <button class="sb-signout" id="sbSignout" onclick="confirmLogout()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
           <polyline points="16 17 21 12 16 7" />
@@ -6345,6 +6345,9 @@
     document.head.appendChild(style);
 
     window.addEventListener('DOMContentLoaded', () => {
+      // Hub SSO sessions: hide Sign Out completely (flag survives reloads in this tab)
+      try { if (window.SSO_BOOTSTRAP && window.SSO_BOOTSTRAP.ok) sessionStorage.setItem('ssoHub', '1'); } catch (e) { }
+      try { if (sessionStorage.getItem('ssoHub') === '1') { const b = $id('sbSignout'); if (b) b.style.display = 'none'; } } catch (e) { }
       // 0) SSO fast path — arrived from the Hub with a pre-verified token; skip login entirely
       if (window.SSO_BOOTSTRAP && window.SSO_BOOTSTRAP.ok) {
         const s = window.SSO_BOOTSTRAP;
