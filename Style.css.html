@@ -4113,11 +4113,11 @@
     -webkit-backdrop-filter: none;
   }
 
-  /* Compact desktop view: renders the whole app at 75% size while the browser stays at 100% zoom.
+  /* Compact desktop view: renders the whole app at 95% size while the browser stays at 100% zoom.
      Change --ui-zoom to 0.8 for slightly larger, or 0.7 for smaller. Phones/tablets are not affected. */
   :root { --ui-zoom: 1; }
   @media (min-width: 901px) {
-    :root { --ui-zoom: 0.75; }
+    :root { --ui-zoom: 0.95; }
     html { zoom: var(--ui-zoom); }
   }
   /* "Saving to backend" loader shown on a task's Done/Undo button until the server confirms the write */

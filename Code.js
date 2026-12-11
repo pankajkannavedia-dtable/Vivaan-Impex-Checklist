@@ -11,7 +11,9 @@ const CLAP_SYSTEM_ID = 'Checklist'; // must match SYSTEM_ID registered in the ce
 const PRIORITY_WEIGHT = { H: 1.0, M: 0.5, L: 0.25 }; // impact on score if missed — High hurts most, Low least
 const CLAP_CLIENT_ID = 'VIVEK'; // single-tenant now — was dynamic per-client before
 
-function _authSS() { return SpreadsheetApp.openById(AUTH_SS_ID); }
+// PERF: openById is slow (~0.3-1s); open each spreadsheet once per execution and reuse it.
+var _AUTH_SS_MEMO = null;
+function _authSS() { return _AUTH_SS_MEMO || (_AUTH_SS_MEMO = SpreadsheetApp.openById(AUTH_SS_ID)); }
 function _authSheet(name) { return _authSS().getSheetByName(name); }
 function _authReadAll(name) {
   const sh = _authSheet(name);
@@ -28,7 +30,20 @@ function _authReadAll(name) {
 }
 
 /*** Build the doer list for Checklist from AUTH_USERS + AUTH_USER_ACCESS + AUTH_ROLES ***/
+// PERF: the doer list comes from a different spreadsheet (3 sheet reads) and rarely changes,
+// so cache it across requests for a short time. Edits in the Auth sheet show up within the TTL.
+const DOERS_CACHE_KEY = 'doers_v1', DOERS_CACHE_TTL = 120; // seconds
 function _readDoersFromAuth() {
+  const cache = CacheService.getScriptCache();
+  try {
+    const hit = cache.get(DOERS_CACHE_KEY);
+    if (hit) return JSON.parse(hit);
+  } catch (e) { /* cache miss / corrupt — fall through to a fresh read */ }
+  const doers = _readDoersFromAuthFresh();
+  try { cache.put(DOERS_CACHE_KEY, JSON.stringify(doers), DOERS_CACHE_TTL); } catch (e) { /* >100KB or quota — skip */ }
+  return doers;
+}
+function _readDoersFromAuthFresh() {
   const users = _authReadAll('AUTH_USERS');
   const access = _authReadAll('AUTH_USER_ACCESS').filter(a =>
     a.SYSTEM_ID === CLAP_SYSTEM_ID && String(a.STATUS).toUpperCase() === 'ACTIVE');
@@ -54,7 +69,7 @@ function _readDoersFromAuth() {
       active: String(u.STATUS).toUpperCase() === 'ACTIVE',
       dob: '',
       photoUrl: u.AVATAR_URL || '',
-      createdAt: u.CREATED_ON || ''
+      createdAt: (u.CREATED_ON instanceof Date) ? Utilities.formatDate(u.CREATED_ON, Session.getScriptTimeZone(), 'yyyy-MM-dd') : (u.CREATED_ON || '')
     };
   }).filter(Boolean);
 }
@@ -161,15 +176,6 @@ function authorizeAll() {
   return log.join('\n');
 }
 
-// /*** SERVE ***/
-// function doGet() {
-//   return HtmlService.createTemplateFromFile('Index')
-//     .evaluate()
-//     .setTitle('Checklist')
-//     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-//     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
-// }
-
 /*** SERVE ***/
 function doGet(e) {
   const t = HtmlService.createTemplateFromFile('Index');
@@ -190,7 +196,8 @@ function doGet(e) {
 function include(f) { return HtmlService.createHtmlOutputFromFile(f).getContent(); }
 
 /*** SHEET HELPERS ***/
-function _ss() { return SpreadsheetApp.openById(SS_ID); }
+var _SS_MEMO = null;
+function _ss() { return _SS_MEMO || (_SS_MEMO = SpreadsheetApp.openById(SS_ID)); }
 function _sheet(name) {
   const ss = _ss(); let sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(SCHEMA[name]); }
