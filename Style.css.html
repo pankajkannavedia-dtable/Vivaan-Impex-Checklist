@@ -393,8 +393,6 @@
     margin-bottom: 30px;
   }
 
-  .login-logo .login-logo-img { display: block; margin: 0 auto 10px; max-width: 160px; max-height: 70px; object-fit: contain; }
-
   .login-logo .brand {
     font-family: var(--font-head);
     font-size: 3rem;
@@ -1348,8 +1346,8 @@
     font-size: 0.86rem;
     color: var(--text-2);
     vertical-align: middle;
-    overflow-wrap: break-word;
     border-right: 1px solid rgba(26, 74, 110, 0.06);
+    overflow-wrap: break-word;
   }
 
   /* Row spacing for Today's Tasks and All Pending — matches Task List's default compact row height */
@@ -2959,10 +2957,10 @@
 
   .sb-clap-mark span {
     font-family: var(--font-head);
-    font-size: 1.5rem;
+    font-size: 2.2rem;
     font-weight: 900;
     line-height: 1.15;
-    letter-spacing: -0.5px;
+    letter-spacing: -3px;
   }
 
   .sb-clap-c {
@@ -3162,11 +3160,43 @@
   }
 
   /* Info ? button */
-  .dash-info-btn{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.92);border:1px solid rgba(26,74,110,0.22);color:var(--accent);font-size:0.8rem;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:12;box-shadow:0 2px 6px rgba(26,74,110,0.14);transition:background 0.12s ease,color 0.12s ease,transform 0.12s ease;}
-  .dash-info-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent);transform:scale(1.08);}
-  .dash-info-btn:active{transform:scale(0.94);}
+  .dash-info-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(26, 74, 110, 0.22);
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 12;
+    box-shadow: 0 2px 6px rgba(26, 74, 110, 0.14);
+    transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
+  }
+
+  .dash-info-btn:hover {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    transform: scale(1.08);
+  }
+
+  .dash-info-btn:active {
+    transform: scale(0.94);
+  }
+
   /* Keep hero card content clear of the ? button */
-  .wow-hero-card .wow-hero-inner>div:last-child{padding-top:22px;}
+  .wow-hero-card .wow-hero-inner>div:last-child {
+    padding-top: 22px;
+  }
 
   /* ── GRID ── */
   .dash-greeting-row {
@@ -3212,9 +3242,19 @@
     padding: 10px 16px 12px 16px;
   }
 
-  .wow-hero-inner{display:flex;align-items:flex-start;gap:20px;}
-  .wow-hero-inner>div:first-child{min-width:0;}
-  .wow-hero-inner>div:last-child{flex-shrink:0;}
+  .wow-hero-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .wow-hero-inner>div:first-child {
+    min-width: 0;
+  }
+
+  .wow-hero-inner>div:last-child {
+    flex-shrink: 0;
+  }
 
   .wow-divider {
     width: 1px;
@@ -4099,7 +4139,9 @@
   }
 
   @keyframes btnSpin {
-    to { transform: rotate(360deg); }
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   /* Dashboard's Today's Tasks card re-renders very frequently (mark-done, undo, live listener
@@ -4114,20 +4156,49 @@
     -webkit-backdrop-filter: none;
   }
 
-  /* Compact desktop view: renders the whole app at 95% size while the browser stays at 100% zoom.
+  /* Compact desktop view: renders the whole app at 75% size while the browser stays at 100% zoom.
      Change --ui-zoom to 0.8 for slightly larger, or 0.7 for smaller. Phones/tablets are not affected. */
-  :root { --ui-zoom: 1; }
-  @media (min-width: 901px) {
-    :root { --ui-zoom: 0.95; }
-    html { zoom: var(--ui-zoom); }
+  :root {
+    --ui-zoom: 1;
   }
+
+  @media (min-width: 901px) {
+    :root {
+      --ui-zoom: 0.95;
+    }
+
+    html {
+      zoom: var(--ui-zoom);
+    }
+  }
+
   /* "Saving to backend" loader shown on a task's Done/Undo button until the server confirms the write */
-  @keyframes clap-spin { to { transform: rotate(360deg); } }
-  .clap-spin { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: clap-spin 0.7s linear infinite; vertical-align: -2px; margin-right: 6px; }
-  .btn-saving { opacity: 0.75; cursor: wait; pointer-events: none; }
+  @keyframes clap-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .clap-spin {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: clap-spin 0.7s linear infinite;
+    vertical-align: -2px;
+    margin-right: 6px;
+  }
+
+  .btn-saving {
+    opacity: 0.75;
+    cursor: wait;
+    pointer-events: none;
+  }
 </style>
 <style>
   /* Never split a single word across lines in badges, buttons, short cells */
-  .btn, button, [class*="badge"], [class*="pill"], [class*="chip"], [class*="tag"] { white-space: nowrap; }
+  .btn, button, [class*="badge"], [class*="pill"], [class*="chip"], [class*="tag"],
   thead th { white-space: nowrap; }
 </style>

@@ -62,20 +62,11 @@
       onSnapshot(cb, errCb) {
         let stop = false, timer = null, busy = false;
         const POLL_MS = 30000;   // was 5000
-        // PERF: stale-while-revalidate — paint the last known result instantly, then refresh from the server.
-        const ckey = 'snap:' + path + '|' + JSON.stringify(s);
-        try {
-          const hit = sessionStorage.getItem(ckey);
-          if (hit) cb(_snap(JSON.parse(hit), path));
-        } catch (e) { /* no cache / corrupt — just wait for the server */ }
         const tick = () => {
           if (stop) return;
           if (document.hidden) { timer = setTimeout(tick, POLL_MS); return; }   // tab in background: skip the call
           busy = true;
-          _gs('query', { path, ...s }).then(r => {
-            try { const j = JSON.stringify(r); if (j.length < 400000) sessionStorage.setItem(ckey, j); } catch (e) { /* storage full — ignore */ }
-            if (!stop) cb(_snap(r, path));
-          }).catch(e => errCb && errCb(e))
+          _gs('query', { path, ...s }).then(r => { if (!stop) cb(_snap(r, path)); }).catch(e => errCb && errCb(e))
             .then(() => { busy = false; if (!stop) timer = setTimeout(tick, POLL_MS); });
         };
         // when the user comes back to the tab, refresh immediately

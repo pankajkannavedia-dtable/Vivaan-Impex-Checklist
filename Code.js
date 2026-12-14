@@ -7,13 +7,13 @@ const DRIVE_FOLDER_ID = '1qdpXf5OjGukGPyv8J1Hd_eoOcW3oRBo-'; // for logo/photo/a
 const AUTH_SS_ID = '1WrR401aCWUMcF9NqOqWVGuKB_S9V9QCFs_2Fd41O4Zg';
 const WA_BOT_SS_ID = '1BJ6NAvPy1_RORQR61ndKX8ciy9b8BTerX2q115x4sao';
 
-const CLAP_SYSTEM_ID = 'Checklist'; // must match SYSTEM_ID registered in the centralised system
+const CLAP_SYSTEM_ID = 'Checklist'; // SYSTEM_ID used in AUTH_USER_ACCESS / AUTH_ROLES / AUTH_SYSTEMS (was 'CLAP')
+// Tolerant match (trim + case-insensitive) so 'Checklist', 'CHECKLIST ' etc. in the central auth sheet all resolve
+function _sysMatch(v) { return String(v == null ? '' : v).trim().toUpperCase() === CLAP_SYSTEM_ID.toUpperCase(); }
 const PRIORITY_WEIGHT = { H: 1.0, M: 0.5, L: 0.25 }; // impact on score if missed — High hurts most, Low least
 const CLAP_CLIENT_ID = 'VIVEK'; // single-tenant now — was dynamic per-client before
 
-// PERF: openById is slow (~0.3-1s); open each spreadsheet once per execution and reuse it.
-var _AUTH_SS_MEMO = null;
-function _authSS() { return _AUTH_SS_MEMO || (_AUTH_SS_MEMO = SpreadsheetApp.openById(AUTH_SS_ID)); }
+function _authSS() { return SpreadsheetApp.openById(AUTH_SS_ID); }
 function _authSheet(name) { return _authSS().getSheetByName(name); }
 function _authReadAll(name) {
   const sh = _authSheet(name);
@@ -30,23 +30,10 @@ function _authReadAll(name) {
 }
 
 /*** Build the doer list for Checklist from AUTH_USERS + AUTH_USER_ACCESS + AUTH_ROLES ***/
-// PERF: the doer list comes from a different spreadsheet (3 sheet reads) and rarely changes,
-// so cache it across requests for a short time. Edits in the Auth sheet show up within the TTL.
-const DOERS_CACHE_KEY = 'doers_v1', DOERS_CACHE_TTL = 120; // seconds
 function _readDoersFromAuth() {
-  const cache = CacheService.getScriptCache();
-  try {
-    const hit = cache.get(DOERS_CACHE_KEY);
-    if (hit) return JSON.parse(hit);
-  } catch (e) { /* cache miss / corrupt — fall through to a fresh read */ }
-  const doers = _readDoersFromAuthFresh();
-  try { cache.put(DOERS_CACHE_KEY, JSON.stringify(doers), DOERS_CACHE_TTL); } catch (e) { /* >100KB or quota — skip */ }
-  return doers;
-}
-function _readDoersFromAuthFresh() {
   const users = _authReadAll('AUTH_USERS');
   const access = _authReadAll('AUTH_USER_ACCESS').filter(a =>
-    a.SYSTEM_ID === CLAP_SYSTEM_ID && String(a.STATUS).toUpperCase() === 'ACTIVE');
+    _sysMatch(a.SYSTEM_ID) && String(a.STATUS).toUpperCase() === 'ACTIVE');
   const roles = _authReadAll('AUTH_ROLES');
   const roleById = {}; roles.forEach(r => { if (r.ROLE_ID) roleById[r.ROLE_ID] = r; });
 
@@ -69,7 +56,7 @@ function _readDoersFromAuthFresh() {
       active: String(u.STATUS).toUpperCase() === 'ACTIVE',
       dob: '',
       photoUrl: u.AVATAR_URL || '',
-      createdAt: (u.CREATED_ON instanceof Date) ? Utilities.formatDate(u.CREATED_ON, Session.getScriptTimeZone(), 'yyyy-MM-dd') : (u.CREATED_ON || '')
+      createdAt: u.CREATED_ON || ''
     };
   }).filter(Boolean);
 }
@@ -176,6 +163,15 @@ function authorizeAll() {
   return log.join('\n');
 }
 
+// /*** SERVE ***/
+// function doGet() {
+//   return HtmlService.createTemplateFromFile('Index')
+//     .evaluate()
+//     .setTitle('Checklist')
+//     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+//     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+// }
+
 /*** SERVE ***/
 function doGet(e) {
   const t = HtmlService.createTemplateFromFile('Index');
@@ -185,8 +181,12 @@ function doGet(e) {
     if (token) {
       const r = OPS.consumeSSOToken({ token: token });
       if (r) t.ssoBootstrap = JSON.stringify(r);
+      if (!r || !r.ok) console.error('SSO failed: ' + (r && r.error));
     }
-  } catch (err) { /* fall through to normal login screen */ }
+  } catch (err) {
+    console.error('SSO exception: ' + err);
+    t.ssoBootstrap = JSON.stringify({ ok: false, error: 'SSO error: ' + err.message });
+  }
   return t.evaluate()
     .setTitle('Checklist')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
@@ -196,8 +196,7 @@ function doGet(e) {
 function include(f) { return HtmlService.createHtmlOutputFromFile(f).getContent(); }
 
 /*** SHEET HELPERS ***/
-var _SS_MEMO = null;
-function _ss() { return _SS_MEMO || (_SS_MEMO = SpreadsheetApp.openById(SS_ID)); }
+function _ss() { return SpreadsheetApp.openById(SS_ID); }
 function _sheet(name) {
   const ss = _ss(); let sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(SCHEMA[name]); }
@@ -265,7 +264,9 @@ function _nextId(sheetName) {
   return pfx + String(max + 1).padStart(width, '0');
 }
 
-function _now() { return new Date().toISOString(); }
+// IST timestamp with explicit offset, e.g. 2026-12-14T00:13:04.759+05:30 (script time zone = Asia/Kolkata).
+// Still a valid ISO-8601 string, so new Date(...) / .slice(0,10) keep working — but the stored date/time is local, not UTC.
+function _now() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"); }
 function _coerce(v) {
   if (v === 'TRUE' || v === true) return true;
   if (v === 'FALSE' || v === false) return false;
@@ -615,11 +616,13 @@ const OPS = {
     const tCol = hdr.indexOf('TOKEN'), eCol = hdr.indexOf('EMAIL'), sCol = hdr.indexOf('SYSTEM_ID'),
       expCol = hdr.indexOf('EXPIRES_AT'), usedCol = hdr.indexOf('USED');
     for (let i = 1; i < vals.length; i++) {
-      if (String(vals[i][tCol]) !== token) continue;
-      if (vals[i][usedCol] === true) return { ok: false, error: 'Token already used' };
-      const exp = vals[i][expCol];
-      if (exp instanceof Date && new Date() > exp) return { ok: false, error: 'Token expired' };
-      if (String(vals[i][sCol]) !== CLAP_SYSTEM_ID) return { ok: false, error: 'Wrong system' };
+      if (String(vals[i][tCol]).trim() !== token.trim()) continue;
+      const usedV = vals[i][usedCol];
+      if (usedV === true || String(usedV).toUpperCase() === 'TRUE') return { ok: false, error: 'Token already used' };
+      let exp = vals[i][expCol];
+      if (!(exp instanceof Date) && exp) exp = new Date(exp);
+      if (exp instanceof Date && !isNaN(exp) && new Date() > exp) return { ok: false, error: 'Token expired' };
+      if (!_sysMatch(vals[i][sCol])) return { ok: false, error: 'Wrong system (' + vals[i][sCol] + ')' };
       sh.getRange(i + 1, usedCol + 1).setValue(true); // single-use — burn it immediately
       return OPS._authenticateByEmail(String(vals[i][eCol]));
     }
@@ -632,7 +635,7 @@ const OPS = {
     const active = users.filter(x => String(x.STATUS || '').toUpperCase() === 'ACTIVE');
     if (!active.length) return { error: { ok: false, error: 'Account inactive. Contact admin.' } };
     const acc = _authReadAll('AUTH_USER_ACCESS').filter(a =>
-      a.SYSTEM_ID === CLAP_SYSTEM_ID && String(a.STATUS).toUpperCase() === 'ACTIVE');
+      _sysMatch(a.SYSTEM_ID) && String(a.STATUS).toUpperCase() === 'ACTIVE');
     const list = active.filter(x => acc.some(a => String(a.USER_ID) === String(x.USER_ID)));
     if (!list.length) return { error: { ok: false, error: 'You do not have access to Checklist. Contact admin.' } };
     return { list: list };
@@ -647,7 +650,7 @@ const OPS = {
     const user = cands.list[0];
     const access = _authReadAll('AUTH_USER_ACCESS').find(a =>
       String(a.USER_ID) === String(user.USER_ID) &&
-      a.SYSTEM_ID === CLAP_SYSTEM_ID &&
+      _sysMatch(a.SYSTEM_ID) &&
       String(a.STATUS).toUpperCase() === 'ACTIVE');
     if (!access) return { ok: false, error: 'You do not have access to Checklist. Contact admin.' };
     const roles = _authReadAll('AUTH_ROLES');
@@ -684,7 +687,7 @@ const OPS = {
 
     const access = _authReadAll('AUTH_USER_ACCESS').find(a =>
       String(a.USER_ID) === String(user.USER_ID) &&
-      a.SYSTEM_ID === CLAP_SYSTEM_ID &&
+      _sysMatch(a.SYSTEM_ID) &&
       String(a.STATUS).toUpperCase() === 'ACTIVE');
     if (!access) return { ok: false, error: 'You do not have access to Checklist. Contact admin.' };
 
@@ -1085,6 +1088,18 @@ function _isRotationTemplate(t) {
 }
 
 function generateDailyTasks(dateOverride) {
+  // Time-driven triggers pass an event object carrying `triggerUid`. A nightly trigger run must only ever
+  // happen ONCE per calendar day — if a second trigger (stray/duplicate) fires minutes later, skip it.
+  // Manual / "runGeneratorNow" runs (no triggerUid) are unaffected and rely on the row-level dedupe below.
+  const _isTriggerRun = !!(dateOverride && typeof dateOverride === 'object' && !(dateOverride instanceof Date) && dateOverride.triggerUid);
+  if (_isTriggerRun) {
+    const _props = PropertiesService.getScriptProperties();
+    const _today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    if (_props.getProperty('LAST_TRIGGER_GEN_DATE') === _today) {
+      Logger.log('generateDailyTasks: nightly trigger already ran for ' + _today + ' — skipping duplicate trigger fire (uid ' + dateOverride.triggerUid + ').');
+      return 0;
+    }
+  }
   // Prevent concurrent executions from racing each other and generating duplicate batches —
   // e.g. if a duplicate trigger exists, or a manual run overlaps with the real nightly trigger.
   const _lock = LockService.getScriptLock();
@@ -1097,6 +1112,7 @@ function generateDailyTasks(dateOverride) {
   try {
     const _n = _generateDailyTasksLocked(dateOverride);
     SpreadsheetApp.flush(); // FIX: commit new rows BEFORE releasing lock, so the next run sees them
+    if (_isTriggerRun) PropertiesService.getScriptProperties().setProperty('LAST_TRIGGER_GEN_DATE', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'));
     return _n;
   } finally {
     _lock.releaseLock();
@@ -1118,7 +1134,22 @@ function _generateDailyTasksLocked(dateOverride) {
   const ds = Utilities.formatDate(todayD, Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const dow = todayD.getDay(), dom = todayD.getDate(), mon = todayD.getMonth();
   const tmpls = _readAll('Templates').filter(t => t.isActive !== false && t.isActive !== 'FALSE');
-  const existing = _readAll('Tasks').filter(t => _dstr(t.plannedDate) === ds);
+  const _allTasks = _readAll('Tasks');
+  const existing = _allTasks.filter(t => _dstr(t.plannedDate) === ds);
+
+  // ── DUPLICATE GUARD ─────────────────────────────────────────────────────────────────────────
+  // One Set of keys "templateId|HH:mm|originDate" built from EVERY existing task row. Date/time cells are
+  // normalised in BOTH the script and spreadsheet time zones, so a Sheets auto-converted date/time cell can
+  // never slip past the check. Every task we are about to add is registered too (covers same-run repeats).
+  const _tzList = [Session.getScriptTimeZone()];
+  try { const _stz = SpreadsheetApp.openById(SS_ID).getSpreadsheetTimeZone(); if (_stz && _tzList.indexOf(_stz) < 0) _tzList.push(_stz); } catch (e) { }
+  const _fmtAll = (v, f) => v instanceof Date ? _tzList.map(z => Utilities.formatDate(v, z, f)) : [f === 'HH:mm' ? _tstr(v) : String(v || '').slice(0, 10)];
+  const _keySet = {};
+  function _addKey(tid, tm, od) {
+    _fmtAll(tm, 'HH:mm').forEach(tt => _fmtAll(od, 'yyyy-MM-dd').forEach(dd => { _keySet[String(tid) + '|' + tt + '|' + dd] = 1; }));
+  }
+  _allTasks.forEach(x => _addKey(x.templateId, x.plannedTime, x.originDate || x.plannedDate));
+  function _isDup(tid, tm, od) { return !!_keySet[String(tid) + '|' + _tstr(tm) + '|' + od]; }
 
   // ── HOLIDAY SHIFT SUPPORT ──────────────────────────────────────────────
   // A holiday itself only ever resolves to 'prev' or 'next' (no holiday-level skip anymore).
@@ -1277,6 +1308,9 @@ function _generateDailyTasksLocked(dateOverride) {
   const due = [];
   tmpls.forEach(t => {
     const cfg = _parseSchedule(t);
+    // Non-Daily task due on a non-working weekday (e.g. Sunday): never generate it on that day —
+    // it is shifted to the previous working day instead (or dropped if the template opts out).
+    if (t.freq !== 'D' && workDays.indexOf(dow) === -1) return;
     const times = _dueTimesForDay(t, cfg);
     if (!times.length) return;
     const isRot = _isRotationTemplate(t);
@@ -1285,8 +1319,8 @@ function _generateDailyTasksLocked(dateOverride) {
     times.forEach(function (tm) {
       // Dedup key = (templateId + time + originDate), NOT plannedDate — so a normal occurrence
       // and any holiday-shifted-in occurrence landing on the same day stay as separate rows.
-      const already = existing.concat(due).some(x => String(x.templateId) === String(t.id) && _tstr(x.plannedTime) === _tstr(tm) && _dstr(x.originDate || x.plannedDate) === ds);
-      if (already) return;
+      if (_isDup(t.id, tm, ds)) return;
+      _addKey(t.id, tm, ds);
       due.push({
         clientId: t.clientId, templateId: t.id, name: t.name, dept: t.dept,
         doerId: isRot ? rot.id : (sw ? sw.toDoerId : t.doerId),
@@ -1316,8 +1350,8 @@ function _generateDailyTasksLocked(dateOverride) {
       const sw = isRot ? null : swapFor(t.doerId);
       const dir = (h.shiftDir === 'next') ? 'next' : 'prev';
       times.forEach(function (tm) {
-        const already = existing.concat(due).some(x => String(x.templateId) === String(t.id) && _tstr(x.plannedTime) === _tstr(tm) && _dstr(x.originDate || x.plannedDate) === hds);
-        if (already) return;
+        if (_isDup(t.id, tm, hds)) return;
+        _addKey(t.id, tm, hds);
         due.push({
           clientId: t.clientId, templateId: t.id, name: t.name, dept: t.dept,
           doerId: isRot ? rot.id : (sw ? sw.toDoerId : t.doerId),
@@ -1347,8 +1381,8 @@ function _generateDailyTasksLocked(dateOverride) {
       const rot = isRot ? _resolveRotationDoer(t, ds) : null;
       const sw = isRot ? null : swapFor(t.doerId);
       times.forEach(function (tm) {
-        const already = existing.concat(due).some(x => String(x.templateId) === String(t.id) && _tstr(x.plannedTime) === _tstr(tm) && _dstr(x.originDate || x.plannedDate) === wds);
-        if (already) return;
+        if (_isDup(t.id, tm, wds)) return;
+        _addKey(t.id, tm, wds);
         due.push({
           clientId: t.clientId, templateId: t.id, name: t.name, dept: t.dept,
           doerId: isRot ? rot.id : (sw ? sw.toDoerId : t.doerId),
@@ -1375,8 +1409,8 @@ function _generateDailyTasksLocked(dateOverride) {
       const rot = isRot ? _resolveRotationDoer(t, ds) : null;
       const sw = isRot ? null : swapFor(t.doerId);
       times.forEach(function (tm) {
-        const already = existing.concat(due).some(x => String(x.templateId) === String(t.id) && _tstr(x.plannedTime) === _tstr(tm) && _dstr(x.originDate || x.plannedDate) === ds);
-        if (already) return;
+        if (_isDup(t.id, tm, ds)) return;
+        _addKey(t.id, tm, ds);
         due.push({
           clientId: t.clientId, templateId: t.id, name: t.name, dept: t.dept,
           doerId: isRot ? rot.id : (sw ? sw.toDoerId : t.doerId),
@@ -1422,6 +1456,40 @@ function debugWhyNotGenerated(templateId) {
     const rows = todays.filter(function (x) { return String(x.templateId) === String(t.id); });
     Logger.log(t.id + ' "' + t.name + '" freq=' + t.freq + ' isActive=' + t.isActive + ' rotationEnabled=' + t.rotationEnabled + ' [' + typeof t.rotationEnabled + ']' + ' scheduleConfig=' + t.scheduleConfig + rotInfo + ' | rows for today: ' + rows.length + (rows.length ? ' (' + rows.map(function (x) { return x.id + ':' + x.doerName + ':' + x.status; }).join(', ') + ')' : ''));
   });
+}
+
+/*** DIAGNOSTIC — run from the editor: lists every trigger. More than ONE generateDailyTasks trigger = duplicate runs. ***/
+function auditTriggers() {
+  const out = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction() + ' | ' + t.getEventType() + ' | uid ' + t.getUniqueId(); });
+  Logger.log(out.length + ' trigger(s):\n' + out.join('\n'));
+  return out;
+}
+
+/*** CLEANUP — removes duplicate task rows (same templateId + time + originDate + plannedDate). Never deletes DONE rows;
+     removes only not-done copies (keeps one if none is done). DRY RUN by default: pass false to actually delete. Optional dateStr limits it to one plannedDate. ***/
+function removeDuplicateTasks(dryRun, dateStr) {
+  dryRun = dryRun !== false;
+  const rows = _readAll('Tasks').filter(t => !dateStr || _dstr(t.plannedDate) === dateStr);
+  const groups = {};
+  rows.forEach(t => { const k = [t.templateId, _tstr(t.plannedTime), _dstr(t.originDate || t.plannedDate), _dstr(t.plannedDate)].join('|'); (groups[k] = groups[k] || []).push(t); });
+  const rank = t => (t.status === 'done' ? 0 : 1);
+  const del = [];
+  Object.keys(groups).forEach(k => {
+    const g = groups[k]; if (g.length < 2) return;
+    // DONE tasks are NEVER deleted. Only not-done copies are removed:
+    //  - if any copy is done  -> every not-done copy is removed
+    //  - if none is done      -> keep the lowest id, remove the rest
+    g.sort((a, b) => rank(a) - rank(b) || String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+    const keepOne = g[0].status !== 'done'; // no done copy: keep g[0]
+    g.forEach((t, i) => { if (t.status === 'done') return; if (keepOne && i === 0) return; del.push(t); });
+  });
+  Logger.log((dryRun ? 'DRY RUN — would delete ' : 'Deleting ') + del.length + ' duplicate row(s): ' + del.map(t => t.id).join(', '));
+  if (!dryRun) {
+    const sh = _sheet('Tasks');
+    del.map(t => t._row).sort((a, b) => b - a).forEach(r => sh.deleteRow(r)); // bottom-up so row numbers stay valid
+    SpreadsheetApp.flush();
+  }
+  return del.length;
 }
 
 /*** RUN ONCE — installs the nightly trigger ***/
@@ -1579,3 +1647,16 @@ function debugDoerScore() {
   Logger.log('Plain score (done/total): ' + (tot ? Math.round(done / tot * 100) : 0) + '% done  →  -' + (tot ? Math.round((tot - done) / tot * 100) : 0) + '%');
   Logger.log('App score (weighted, what screen shows): ' + (wT ? Math.round(-(wM / wT) * 100) : 0) + '%');
 }
+
+
+
+
+
+// ----------------------- FOR TESTING PURPOSE ONLY----------------------
+// ----------------------- FOR TESTING PURPOSE ONLY----------------------
+
+function runDedupePreview() { removeDuplicateTasks(true, '2026-12-14'); }
+function runDedupeDelete()  { removeDuplicateTasks(false, '2026-12-14'); }
+
+// ----------------------- FOR TESTING PURPOSE ONLY----------------------
+// ----------------------- FOR TESTING PURPOSE ONLY----------------------
