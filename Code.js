@@ -235,9 +235,9 @@ const DEFAULT_PLATFORM_LOGO = 'https://vivekindustries.biz/wp-content/uploads/20
 
 function _uid() { return Utilities.getUuid().replace(/-/g, '').slice(0, 20); }
 
-/*** READABLE SEQUENTIAL IDS — C001, E001, T001, K001 … ***/
+/*** READABLE SEQUENTIAL IDS — C001, E001, T001, V001 … ***/
 const ID_PREFIX = {
-  Clients: 'C', Employees: 'E', Templates: 'T', Tasks: 'K', Holidays: 'H',
+  Clients: 'C', Employees: 'E', Templates: 'T', Tasks: 'V', Holidays: 'H',
   Settings: 'S', Subtasks: 'SUB', Comments: 'CM', Attachments: 'AT',
   ActLog: 'AL', AuditLog: 'AU', Announcements: 'AN', Automations: 'AM',
   Sessions: 'SE', SystemConfig: 'sa', Swaps: 'SW'
