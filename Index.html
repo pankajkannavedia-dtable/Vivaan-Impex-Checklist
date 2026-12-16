@@ -5678,7 +5678,7 @@
             _mpct(stats.lw.done, stats.lw.total) + '%',
             _mpct(stats.lw.doneOT, stats.lw.done) + '%', // on-time share of DONE tasks (matches Employee Performance UI)
             _mpct(stats.lw.total - stats.lw.done, stats.lw.total) + '%',
-            _mpct(stats.lw.total - stats.lw.doneOT, stats.lw.total) + '%',
+            _mpct(stats.lw.done - stats.lw.doneOT, stats.lw.done) + '%', // late share of DONE tasks = 100% - Done OT (matches UI "Done Late %")
             '', // Left blank for manual entry/signature
             twProg
           ]);
