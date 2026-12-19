@@ -5089,4 +5089,18 @@
     width: auto !important;
     max-width: 420px;
   }
+
+  /* === SOLID MODALS === */
+  .modal, #clapConfirmBox, #chatbotPanel, .fullscreen-header, .fullscreen-body, .fullscreen-footer { background:#eef5fb !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; opacity:1 !important; isolation:isolate; }
+  .modal::after, #clapConfirmBox::before { display:none !important; }
+  .modal-header, .modal-body, .modal-footer { background:#eef5fb !important; }
+  .modal-header { position:sticky; top:0; z-index:2; }
+  .modal-footer { position:sticky; bottom:0; z-index:2; }
+  .modal-overlay, .fullscreen-modal, #clapConfirmOverlay { background: rgba(15,23,42,0.55) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+  .modal .search-input, .modal .comment-input, .modal .filter-select, .modal select, .modal textarea, .modal input[type=text], .modal input[type=email], .modal input[type=date], .modal input[type=time] { background:#fff !important; }
+  .skeleton { background:linear-gradient(90deg,#dbe7f1 25%,#eaf2f9 50%,#dbe7f1 75%) !important; background-size:200% 100%; animation: shimmer 1.4s infinite linear; border-radius:8px; color:transparent !important; pointer-events:none; }
+  .skeleton * { color:transparent !important; }
+  .sk-line { height:12px; margin:6px 0; }
+  .sk-box { height:36px; margin:6px 0; border-radius:10px; }
+  .sk-badge { display:inline-block; width:48px; height:18px; border-radius:9px; }
 </style>
